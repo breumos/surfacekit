@@ -1,0 +1,18 @@
+---
+import Page from "../../layouts/Page.astro";
+import { entry } from "../../surface";
+
+const post = await entry("posts", Astro.params.slug ?? "", Astro.url);
+if (!post) return new Response("Not found", { status: 404 });
+
+const { title, body } = post.data;
+---
+
+<Page title={title}>
+  <section class="sk-section sk-plain">
+    <div class="sk-column sk-stack">
+      <h1>{title}</h1>
+      {body.split("\n\n").map((text) => <p>{text}</p>)}
+    </div>
+  </section>
+</Page>

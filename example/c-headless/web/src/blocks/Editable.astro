@@ -1,0 +1,12 @@
+---
+import { previewToken } from "../surface";
+
+interface Props {
+  name: string;
+  value: string;
+}
+
+const { name, value } = Astro.props;
+---
+
+{previewToken(Astro.url) === null ? value : <span data-sk-field={name}>{value}</span>}

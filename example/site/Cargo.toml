@@ -1,0 +1,16 @@
+[package]
+name = "site"
+description = "The site itself: what a developer writes. Every architecture runs this crate unchanged."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+laravel-rust.workspace = true
+maud.workspace = true
+surfacekit.workspace = true
+
+[lints]
+workspace = true

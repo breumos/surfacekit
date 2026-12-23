@@ -1,0 +1,10 @@
+---
+import type { Components } from "../surface.d";
+
+type Props = Components["text"];
+const { body, tone } = Astro.props;
+---
+
+<section class={`sk-section sk-${tone}`}>
+  <div class="sk-column sk-stack">{body.split("\n\n").map((text) => <p>{text}</p>)}</div>
+</section>

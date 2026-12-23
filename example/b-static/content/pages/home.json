@@ -1,0 +1,43 @@
+{
+  "revision": 1,
+  "data": {
+    "title": "SurfaceKit",
+    "blocks": [
+      {
+        "id": "f0bc80f1-d3ef-4846-9d77-758c989c2024",
+        "kind": "hero",
+        "settings": {
+          "heading": "Pages your editors can click on",
+          "lead": "Components are Rust structs. Their fields are the settings.",
+          "tone": "accent",
+          "show_button": true,
+          "button_label": "Read the first post",
+          "button_link": "/posts/hello"
+        }
+      },
+      {
+        "id": "4323ca66-908f-41f9-a521-a200635fe383",
+        "kind": "text",
+        "settings": {
+          "body": "Every setting has a control that follows from its Rust type.\n\nA blank line starts a new paragraph.",
+          "tone": "plain"
+        }
+      },
+      {
+        "id": "09336668-084b-4648-aee8-74c58d4ad6ba",
+        "kind": "snippet",
+        "settings": {
+          "code": "cargo run -- surface:seed"
+        }
+      },
+      {
+        "id": "697c8645-b82d-4c22-bd7c-047ed30dc050",
+        "kind": "latest_posts",
+        "settings": {
+          "heading": "Latest posts",
+          "limit": 3
+        }
+      }
+    ]
+  }
+}

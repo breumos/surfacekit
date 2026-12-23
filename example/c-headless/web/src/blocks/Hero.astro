@@ -1,0 +1,21 @@
+---
+import type { Components } from "../surface.d";
+import Editable from "./Editable.astro";
+
+type Props = Components["hero"];
+const { heading, lead, tone, show_button, button_label, button_link } = Astro.props;
+---
+
+<section class={`sk-section sk-${tone}`}>
+  <div class="sk-column sk-stack">
+    <h1><Editable name="heading" value={heading} /></h1>
+    <p class="lead"><Editable name="lead" value={lead} /></p>
+    {
+      show_button && (
+        <a class="sk-button" href={button_link}>
+          <Editable name="button_label" value={button_label} />
+        </a>
+      )
+    }
+  </div>
+</section>

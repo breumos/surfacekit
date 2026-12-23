@@ -1,0 +1,20 @@
+[package]
+name = "b-static"
+description = "Architecture B: content in Git, published as static files."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+laravel-rust.workspace = true
+site.workspace = true
+surfacekit.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile = "3"
+
+[lints]
+workspace = true

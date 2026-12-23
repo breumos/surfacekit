@@ -1,0 +1,23 @@
+---
+import { entries } from "../surface";
+import type { Components } from "../surface.d";
+import Editable from "./Editable.astro";
+
+type Props = Components["latest_posts"];
+const { heading, limit } = Astro.props;
+const posts = (await entries("posts", Astro.url)).slice(0, limit);
+---
+
+<section class="sk-section sk-muted">
+  <div class="sk-column sk-stack">
+    <h2><Editable name="heading" value={heading} /></h2>
+    {
+      posts.map(({ slug, data }) => (
+        <a class="sk-card" href={`/posts/${slug}`}>
+          <h3>{data.title}</h3>
+          <p>{data.summary}</p>
+        </a>
+      ))
+    }
+  </div>
+</section>

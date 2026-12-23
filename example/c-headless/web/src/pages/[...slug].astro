@@ -1,0 +1,26 @@
+---
+import { components } from "../blocks";
+import Page from "../layouts/Page.astro";
+import { entry, previewToken } from "../surface";
+
+const page = await entry("pages", Astro.params.slug ?? "home", Astro.url);
+if (!page) return new Response("Not found", { status: 404 });
+
+const editing = previewToken(Astro.url) !== null;
+---
+
+<Page title={page.data.title}>
+  {
+    page.data.blocks.map(({ id, kind, settings }) => {
+      const Block = components[kind];
+      if (!Block) return editing && <p>This site has no component named {kind}.</p>;
+      return editing ? (
+        <div data-sk-block={id} style="display:contents">
+          <Block {...settings} />
+        </div>
+      ) : (
+        <Block {...settings} />
+      );
+    })
+  }
+</Page>

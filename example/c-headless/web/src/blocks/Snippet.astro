@@ -1,0 +1,13 @@
+---
+import type { Components } from "../surface.d";
+
+type Props = Components["snippet"];
+---
+
+<section class="sk-section sk-plain">
+  <div class="sk-column">
+    <copy-button><code>{Astro.props.code}</code><button type="button">Copy</button></copy-button>
+  </div>
+</section>
+
+<script src="../../../../site/src/copy-button.js"></script>

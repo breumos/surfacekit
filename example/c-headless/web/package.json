@@ -1,0 +1,16 @@
+{
+  "name": "c-headless-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/node": "^11.2.2",
+    "astro": "^7.5.3",
+    "typescript": "^6.0.3"
+  }
+}

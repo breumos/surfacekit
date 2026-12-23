@@ -1,0 +1,8 @@
+{
+  "revision": 1,
+  "data": {
+    "title": "Hello from a typed collection",
+    "summary": "This post is a Rust struct with a form.",
+    "body": "Edit this post in the admin."
+  }
+}

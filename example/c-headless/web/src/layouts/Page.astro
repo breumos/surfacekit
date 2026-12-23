@@ -1,0 +1,26 @@
+---
+import "../../../../site/src/site.css";
+import { API, previewToken } from "../surface";
+
+interface Props {
+  title: string;
+}
+
+const editing = previewToken(Astro.url) !== null;
+
+// Only the admin may show this site in a frame.
+Astro.response.headers.set("Content-Security-Policy", `frame-ancestors ${API}`);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{Astro.props.title}</title>
+    {editing && <script is:inline defer src={`${API}/vendor/surface/bridge.js`} data-editor={API} />}
+  </head>
+  <body>
+    <main><slot /></main>
+  </body>
+</html>

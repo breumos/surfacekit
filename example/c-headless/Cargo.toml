@@ -1,0 +1,19 @@
+[package]
+name = "c-headless"
+description = "Architecture C: a content API with typed clients, and a frontend in Astro."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["database-sqlite"] }
+site.workspace = true
+surfacekit = { workspace = true, features = ["database"] }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,31 @@
+[package]
+name = "surfacekit"
+description = "Prototype core: typed components and collections, an admin, and on-page editing for Laravel for Rust."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+## Content in the application's database: `store::DbStore`.
+database = ["laravel-rust/database"]
+
+[dependencies]
+async-trait = "0.1"
+futures-util = { version = "0.3", default-features = false }
+laravel-rust.workspace = true
+maud.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+subtle = "2"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "sync"] }
+
+[dev-dependencies]
+laravel-rust = { workspace = true, features = ["database-sqlite"] }
+surfacekit = { path = ".", features = ["database"] }
+tempfile = "3"
+
+[lints]
+workspace = true
