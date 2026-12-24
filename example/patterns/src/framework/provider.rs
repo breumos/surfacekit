@@ -3,8 +3,10 @@
 
 use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
+use laravel::inertia;
 use laravel::prelude::*;
 
+use super::admin;
 use super::blueprint::Blueprint;
 use super::discover::{self, PageDef, inventory};
 use super::plugin::Plugin;
@@ -35,6 +37,8 @@ impl RegistersSurface for Registrar {
     }
 }
 
+pub(super) struct PagesRoot(pub &'static str);
+
 pub struct SurfaceProvider {
     pub pages_root: &'static str,
 }
@@ -42,6 +46,8 @@ pub struct SurfaceProvider {
 impl ServiceProvider for SurfaceProvider {
     fn register(&self, app: &mut Registrar) {
         app.surface();
+        app.instance(PagesRoot(self.pages_root));
+        admin::register(app);
 
         let root = self.pages_root;
         app.routing().web(move |route: &mut Router| {
@@ -60,9 +66,17 @@ impl ServiceProvider for SurfaceProvider {
 }
 
 /// The application's fallback: a page that editors made, for any URL that nothing in code answers.
-pub async fn content(request: Request) -> laravel::Result<String> {
-    match request.path() {
-        path @ ("/campaign/summer" | "/about-us" | "/robots.txt" | "/dashboard") => Ok(format!("content page {path}")),
-        _ => Err(laravel::abort(404)),
+///
+/// An Inertia `<Link>` expects an Inertia response and shows anything else in an error dialog, so
+/// a visit from one of the application's Inertia pages is told to load the page in full.
+pub async fn content(request: Request) -> laravel::Result<Response> {
+    let path = request.path();
+    if !["/campaign/summer", "/about-us", "/robots.txt", "/dashboard"].contains(&path) {
+        return Err(laravel::abort(404));
     }
+    if request.headers().contains_key("x-inertia") {
+        return Ok(inertia::location(path).into_response());
+    }
+
+    Ok(format!("content page {path}").into_response())
 }

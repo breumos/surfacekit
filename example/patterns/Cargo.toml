@@ -9,7 +9,7 @@ publish.workspace = true
 
 [dependencies]
 inventory = "0.3"
-laravel-rust.workspace = true
+laravel-rust = { workspace = true, features = ["inertia", "minijinja"] }
 serde.workspace = true
 serde_json.workspace = true
 surfacekit.workspace = true

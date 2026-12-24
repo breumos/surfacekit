@@ -1,6 +1,8 @@
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
+use laravel::inertia::{self, Props, RootPage, props};
 use laravel::testing::prelude::*;
+use laravel::view::Html;
 use patterns::framework::provider::{RegistersSurface, Surface, SurfaceProvider, content};
 use patterns::plugins::seo::SeoPlugin;
 use patterns::plugins::shop::ShopPlugin;
@@ -23,6 +25,19 @@ impl ServiceProvider for ShopProvider {
     }
 }
 
+/// The application's own Inertia setup, as new Laravel applications have it.
+struct AppInertia;
+
+impl inertia::Middleware for AppInertia {
+    fn root_view(&self, _page: &RootPage<'_>) -> laravel::Result<Html> {
+        Ok(Html::raw("the application's root view"))
+    }
+
+    async fn share(&self, _request: &laravel::http::Request) -> laravel::Result<Props> {
+        Ok(props! { cart => 3 })
+    }
+}
+
 fn create() -> Application {
     Application::configure()
         .with_providers(|providers| {
@@ -30,9 +45,15 @@ fn create() -> Application {
             providers.add(SurfaceProvider { pages_root: PAGES });
             providers.add(ShopProvider);
         })
+        .with_middleware(|middleware, _| {
+            middleware.web(|web| {
+                web.append(inertia::middleware(AppInertia));
+            });
+        })
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.get("/dashboard", async || "the application");
+                route.get("/account", async || inertia::render("Account", ()));
                 route.fallback(content);
             });
         })
@@ -62,4 +83,32 @@ async fn code_wins_over_content(app: Application) {
     }
 
     app.get("/nothing").await.assert_not_found();
+}
+
+#[laravel::test(app = create)]
+async fn the_admin_and_the_application_each_have_their_own_inertia(app: Application) {
+    app.get("/admin/collections/products")
+        .await
+        .assert_ok()
+        .assert_see_html("/vendor/surface/admin.js")
+        .assert_see_html(r"surface\/Collection")
+        .assert_see("Price in cents")
+        .assert_dont_see("cart");
+
+    app.get("/account").await.assert_ok().assert_see_html("the application's root view");
+    app.get("/vendor/surface/admin.js").await.assert_ok();
+}
+
+#[laravel::test(app = create)]
+async fn a_visitor_page_is_plain_html(app: Application) {
+    app.get("/about-us").await.assert_ok().assert_header_missing("x-inertia").assert_dont_see("data-page");
+}
+
+#[laravel::test(app = create)]
+async fn a_link_from_an_inertia_page_loads_a_content_page_in_full(app: Application) {
+    app.get("/campaign/summer")
+        .header("x-inertia", "true")
+        .await
+        .assert_status(409)
+        .assert_header("x-inertia-location", "/campaign/summer");
 }

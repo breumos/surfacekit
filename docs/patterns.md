@@ -1,7 +1,7 @@
 # Framework patterns (draft)
 
-How SurfaceKit should be put together: routing, configuration, plugins, build mode, agents and the admin. Each
-section compares how others do it, then makes one choice.
+How SurfaceKit should be put together: what Laravel and Inertia provide, routing, configuration, plugins, build mode,
+agents and the admin. Each section compares how others do it, then makes one choice.
 
 **How far to trust this.** Statements about other products were read in their published packages
 ([versions](#sources)), unless marked *reported*. **Proved** means that a test in
@@ -9,17 +9,18 @@ section compares how others do it, then makes one choice.
 
 1. [The decisions](#1-the-decisions)
 2. [The model: code declares, content fills](#2-the-model-code-declares-content-fills)
-3. [Routing](#3-routing)
-4. [From configuration to a working system](#4-from-configuration-to-a-working-system)
-5. [Plugins](#5-plugins)
-6. [What to take from Next.js and Astro](#6-what-to-take-from-nextjs-and-astro)
-7. [Build mode](#7-build-mode)
-8. [Agents](#8-agents)
-9. [The admin](#9-the-admin)
-10. [UI primitives and theme](#10-ui-primitives-and-theme)
-11. [What a project looks like](#11-what-a-project-looks-like)
-12. [Order of work](#12-order-of-work)
-13. [Not settled](#13-not-settled)
+3. [What we build on: Laravel for Rust and Inertia](#3-what-we-build-on-laravel-for-rust-and-inertia)
+4. [Routing](#4-routing)
+5. [From configuration to a working system](#5-from-configuration-to-a-working-system)
+6. [Plugins](#6-plugins)
+7. [What to take from Next.js and Astro](#7-what-to-take-from-nextjs-and-astro)
+8. [Build mode](#8-build-mode)
+9. [Agents](#9-agents)
+10. [The admin](#10-the-admin)
+11. [UI primitives and theme](#11-ui-primitives-and-theme)
+12. [What a project looks like](#12-what-a-project-looks-like)
+13. [Order of work](#13-order-of-work)
+14. [Not settled](#14-not-settled)
 
 ## 1. The decisions
 
@@ -32,6 +33,7 @@ section compares how others do it, then makes one choice.
 | What is build mode? | Editing *content* on the real page, within what components declare | Puck, EmDash | Editing source code in the browser |
 | How do agents take part? | Through the same operations and rules as people | Payload 4's MCP plugin, which checks the user's access | A separate agent API |
 | Whose admin? | **Our own**, for content only | Payload | An adapter on a general admin panel |
+| What is the admin made with? | Inertia and React, shipped ready-built. Visitors get plain HTML | Halogen | Server HTML with hand-made scripts, or a separate API |
 | Core or framework first? | The core doesn't know about Laravel | Payload 4 | Payload 3, tied to Next.js |
 
 ## 2. The model: code declares, content fills
@@ -66,7 +68,106 @@ flowchart LR
 This is what gives people and agents the same structure to work in. Everyone reads one blueprint, and everyone
 changes content through one set of operations.
 
-## 3. Routing
+## 3. What we build on: Laravel for Rust and Inertia
+
+Laravel for Rust covers most of the *backend* of a CMS. Inertia covers how the admin's screens talk to that
+backend. Neither has anything for the part that makes SurfaceKit different: components, page building and versions of
+content.
+
+### What Laravel for Rust gives us
+
+From its bundled documentation:
+
+| | Need | What Laravel has | What we add |
+|---|---|---|---|
+| **Use as it is** | Users and login | Sessions, password reset, Google, GitHub and Microsoft login | Nothing. The app owns its login page |
+| | Permissions | Policies | The content abilities: view, edit, publish, manage |
+| | Security basics | CSRF protection, encryption, rate limits, signed URLs | Signed links for previews |
+| | Data | Typed models, JSON columns, migrations, transactions | Our tables |
+| | Work after a save | Events and queued jobs that wait for the commit | Our events |
+| | Page metadata | Titles, Open Graph, structured data | Filling it from content |
+| | Shipping a package | Views, assets, migrations, commands and translations inside the crate | – |
+| | Tests | A full test client, with fakes | – |
+| **Goes halfway** | Media | Local and S3 storage, temporary links, upload checks | Image sizes, alt texts, "where is this used?" |
+| | Search | Database, Meilisearch, Typesense, Turbopuffer, search by meaning | An index built from entries. Laravel indexes models |
+| | Review and scheduling | Scheduler, and workflows that wait for days or for a person | The review process itself |
+| | Languages | Interface texts and the visitor's language | Translated *content* |
+| | Validation | Many rules, translated messages | The link from component settings to those rules |
+| | Cache | Stores, locks, refresh in the background | Knowing which pages to clear |
+| | Agents | An AI SDK with tools and approvals; `AGENTS.md` in new apps | An MCP server. The documentation describes none |
+| **Not there** | The product | – | Blueprint, components, operations and undo, versions, build mode, page files, islands, static export |
+
+**The rule: if Laravel has it, SurfaceKit uses it and doesn't wrap it.** A developer who knows Laravel then already knows
+half of SurfaceKit.
+
+### How it shapes the design
+
+| Laravel for Rust says | So SurfaceKit |
+|---|---|
+| Providers register first, then everything boots | Collects while registering, and checks the blueprint at boot. **Proved** |
+| A package can offer its own builder to other packages | Has `app.surface()` as the door for [plugins](#6-plugins). **Proved** |
+| Attributes are found only in declared modules | Does the same for components, and checks for forgotten files |
+| Packages are installed explicitly | Doesn't pick up plugins by itself |
+| A package can't register a login guard | Uses the app's users, and never has its own user table |
+| New apps come with React, TypeScript, Tailwind and Inertia | Builds the admin with the same tools |
+| Minor versions break APIs | Keeps its [core free of Laravel](#why-the-core-must-not-know-laravel) |
+
+### What Inertia gives us
+
+Inertia connects a server route to a React page. The server sends the data for a screen, and the browser shows it.
+There is no API to design and no second set of routes. It fits one of our three surfaces very well, and another one
+not at all.
+
+| Surface | Made with | Why |
+|---|---|---|
+| **Pages for visitors** | HTML from Rust, plus islands | With Inertia, a visitor gets an empty page until JavaScript has run. Avoiding that needs a Node server beside the Rust binary |
+| **The admin** | **Inertia and React** | It's an application: lists, forms, media, rich text, dragging |
+| **The app's own pages** | Whatever the app uses | Inertia by default. SurfaceKit doesn't interfere |
+
+For the admin, there were three ways:
+
+| Approach | Used by | Good | Bad |
+|---|---|---|---|
+| HTML from the server, with scripts | The prototypes | Smallest, no build step | Rich text, dragging and media each become a hand-made script |
+| Browser application with its own API | EmDash | Can do anything | Every screen needs an endpoint, loading states and its own cache |
+| **Inertia** | Halogen | React's editors and widgets, while routes, permissions and data stay in Rust | SurfaceKit's own developers need Node |
+
+What we would otherwise have to build for the admin:
+
+| Inertia feature | Used for |
+|---|---|
+| Props from the server | Forms generated from the blueprint. **Proved**: a plugin's new collection needs no new screen |
+| Form errors, sent back to the field | Refused settings |
+| Deferred props | The page appears first, version history follows |
+| Infinite scroll | Media and long collections |
+| **Live props** | A draft updates while an agent or a colleague works on it. Needs Laravel's WebSocket server; without it, polling |
+| Asset version | Open admin tabs reload after a deploy |
+| Encrypted history | Nobody can go "back" into the admin after logout |
+
+### Where Inertia stops
+
+- **The page in build mode is not Inertia.** It's the real public page in a frame. Only the panels around it are React.
+- **Edits are operations, not page visits.** Typing sends small JSON requests. Inertia loads the screen, and
+  [operations](#every-edit-is-an-operation) change the content.
+- **Live validation doesn't fit directly.** Laravel's version expects one Rust type for each form, and our form endpoint
+  serves every component. The dry run of an operation does the same job.
+- **Links from the app's Inertia pages to content pages would break.** Inertia shows a page that isn't its own
+  in an error dialog. The content route therefore tells it to load the page in full. **Proved.**
+
+### How it ships
+
+SurfaceKit's crate contains the finished admin files, so **a site needs neither Node nor React**. The admin has its own
+Inertia setup and page shell. **Proved**: an app with its own Inertia setup runs beside it, and the app's shared
+data doesn't end up in the admin. The test uses a stand-in file for the React bundle, which doesn't exist yet.
+
+Two things to decide early:
+
+- **Controls from plugins are custom elements**, a browser standard. A plugin then doesn't have to match our React version
+  or rebuild our files. Halogen offers the same.
+- **Set a size limit.** Halogen's React crate has 13 MB of JavaScript in more than 2,300 files. All of that ends up
+  in the crate that a site has to download and compile.
+
+## 4. Routing
 
 ### How others do it
 
@@ -112,7 +213,7 @@ command writes it anyway.
 
 **The cost:** three places a URL can come from. `surface:map` therefore has to list all of them, with their files.
 
-## 4. From configuration to a working system
+## 5. From configuration to a working system
 
 ### What Payload really does
 
@@ -189,7 +290,7 @@ The last two differ from Payload on purpose. There, "after" hooks run before the
 save that then fails. Laravel for Rust already holds events and queued jobs until the commit, so using its events
 gives the safe order for free.
 
-## 5. Plugins
+## 6. Plugins
 
 ### How others do it
 
@@ -253,7 +354,7 @@ list means something because its sandboxed plugins run isolated, with limits on 
 list for native code would suggest a protection that isn't there. If a marketplace of untrusted plugins becomes a
 goal, WebAssembly is the way, and these narrow extension points are what make that possible later.
 
-## 6. What to take from Next.js and Astro
+## 7. What to take from Next.js and Astro
 
 ### Next.js 16
 
@@ -264,7 +365,7 @@ goal, WebAssembly is the way, and these narrow extension points are what make th
 | `loading`, `error`, `not-found` files | Only `error` and `not_found`. Pages come from the server complete, so there is nothing to load |
 | React components on the server and in the browser | **No.** It needs a bundler that understands both. Plain HTML with [islands](design.md#islands) covers a content site |
 | `use cache` with tags that you clear by hand | The goal, but **not by hand**. See below |
-| Documentation inside the package, for agents | **Yes.** See [agents](#8-agents) |
+| Documentation inside the package, for agents | **Yes.** See [agents](#9-agents) |
 
 ### Astro 7
 
@@ -273,7 +374,7 @@ goal, WebAssembly is the way, and these narrow extension points are what make th
 | Pages without JavaScript, plus islands | **Yes**, already in the prototypes |
 | Content collections with a schema | **Yes**, plus an admin to edit them |
 | Loaders: content from any source | **Later.** `Store` is the place for it |
-| Integration hooks with limited functions | **Yes.** This is the model for our [plugins](#5-plugins) |
+| Integration hooks with limited functions | **Yes.** This is the model for our [plugins](#6-plugins) |
 | One serialized manifest that the server runs from | **Yes.** This is the blueprint |
 | Skipping unchanged pages in a build | **Yes**, for static export, from the same records as the cache |
 | `.astro` file format | **No.** A compiler and editor support for a new language is a project of its own |
@@ -290,7 +391,7 @@ Two limits. Data that a component reads directly from a model isn't recorded, so
 cached. And Laravel for Rust's cache has no tags in its documentation, so the list of what each page read needs its own
 storage.
 
-## 7. Build mode
+## 8. Build mode
 
 ### How others do it
 
@@ -363,11 +464,12 @@ in the prototype:
 | SurfaceKit itself | 4.1 s |
 | The very first edit after a full build | 28 s, once |
 
-So: keep the site in a small crate of its own, and in development read CSS from disk, which needs no rebuild at all.
+So: keep the site in a small crate of its own, and serve CSS as a file instead of compiling it into a
+string. Laravel's `embed!` reads files from disk in debug builds, so that needs no rebuild at all.
 Replacing code in a running program (`subsecond`) is still an alpha and can't handle changed structs, and changed
 settings are exactly that. Don't build on it yet.
 
-## 8. Agents
+## 9. Agents
 
 ### How others do it
 
@@ -419,13 +521,13 @@ tools sit in the same server as the content tools.
 Also: ship SurfaceKit's documentation inside its crate, add a managed block to the app's `AGENTS.md`, and leave Laravel's
 own instructions alone.
 
-## 9. The admin
+## 10. The admin
 
 ### How others do it
 
 | Approach | Used by | Good | Bad for us |
 |---|---|---|---|
-| Derived from the content config | Payload, Sanity, Keystone | Fits content: drafts, versions, preview | A large React application to maintain |
+| Derived from the content config | Payload, Sanity, Keystone | Fits content: drafts, versions, preview | Each brings a frontend stack of its own |
 | General panel over database models | Filament, Halogen | Great for orders and users | Thinks in tables and forms, not in pages. Halogen's list of blocks is closed, so a site can't add its own |
 | Adapter on somebody else's panel | – | Less to build | Drafts, build mode and permissions have to fit into another product's ideas |
 
@@ -447,8 +549,8 @@ integration.
 **How it's built:**
 
 - **Pages open in build mode, entries open in a form with a preview.** Both send the same operations.
-- **Screens are HTML from the server,** made with SurfaceKit's own components. Only build mode and rich text need a
-  larger script. That avoids a second application with its own state.
+- **Screens are Inertia pages in React,** with their data and permissions from Rust. See
+  [what Inertia gives us](#what-inertia-gives-us).
 - **Rich text uses an existing editor library.** EmDash uses Tiptap; writing one is years of work.
 - **Users and permissions come from the app,** through Laravel's policies. SurfaceKit adds the content abilities:
   view, edit, publish, manage. The shared password in the prototypes goes away.
@@ -463,7 +565,7 @@ a second adapter for TanStack Start. Laravel for Rust breaks its API in minor ve
 only sooner. Schema, blueprint, operations and rendering go into one crate without Laravel. Routes, storage, login
 and commands go into another.
 
-## 10. UI primitives and theme
+## 11. UI primitives and theme
 
 | Approach | Used by | Good | Bad |
 |---|---|---|---|
@@ -477,7 +579,7 @@ accessibility fixes must reach everybody. Whole sections (hero, pricing, FAQ) ar
 **The theme is a settings struct too.** Colors, spacing and type sizes are declared in code and come out as CSS
 variables. What the developer opens up, an editor can change in the admin, with the same drafts and undo as everything else.
 
-## 11. What a project looks like
+## 12. What a project looks like
 
 ```text
 src/
@@ -499,13 +601,13 @@ The provider in `app.rs` names the `site` crate. Without that one mention, the c
 
 One rule decides where something goes: **if an editor can see it, it belongs in `site/`.**
 
-## 12. Order of work
+## 13. Order of work
 
 1. **Core:** blueprint, component and collection macros with slots and lists, operations, declared renames.
    Without Laravel.
 2. **Site structure:** page files, layouts, the content fallback, `surface:map`, `surface:make`, `surface:check`.
 3. **Team:** app users and policies, versions, history, undo, review.
-4. **Admin and build mode:** media, rich text, references, arrange, sections.
+4. **Admin and build mode:** the Inertia application, media, rich text, references, arrange, sections.
 5. **Agents:** `AGENTS.md` and bundled documentation, then the content MCP server.
 6. **Plugins:** SEO and redirects first, built only on the public extension points. If they need a private door, the
    design is wrong.
@@ -514,7 +616,7 @@ One rule decides where something goes: **if an editor can see it, it belongs in 
 
 Steps 1 and 2 decide the API that every site depends on. Build one real site on them before step 3.
 
-## 13. Not settled
+## 14. Not settled
 
 | Question | Current answer | What would decide it |
 |---|---|---|
@@ -532,8 +634,10 @@ Next.js, TanStack Start and MCP packages, [next](https://www.npmjs.com/package/n
 [astro](https://www.npmjs.com/package/astro) 7.5.3, [emdash](https://www.npmjs.com/package/emdash) 1.8.0,
 [sanity](https://www.npmjs.com/package/sanity) 7.1.0, [@strapi/core](https://www.npmjs.com/package/@strapi/core) 5.68.0,
 [@directus/extensions-sdk](https://www.npmjs.com/package/@directus/extensions-sdk) 18.1.3,
+[@inertiajs/core](https://www.npmjs.com/package/@inertiajs/core) 3.12.0,
 [@puckeditor/core](https://www.npmjs.com/package/@puckeditor/core) 0.24.3,
-[topcoat](https://crates.io/crates/topcoat) 0.12.1, [halogen](https://crates.io/crates/halogen) 0.6.0,
+[topcoat](https://crates.io/crates/topcoat) 0.12.1, [halogen](https://crates.io/crates/halogen) 0.6.0 and
+[halogen-react](https://crates.io/crates/halogen-react) 0.6.2,
 [subsecond](https://crates.io/crates/subsecond) 0.8.0-alpha.4 and
 [laravel-rust](https://crates.io/crates/laravel-rust) 0.5.0 with its bundled documentation. Keystone, Keystatic and
 TinaCMS were only looked at briefly.

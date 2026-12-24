@@ -13,7 +13,7 @@ They show that the approach works. They are not a CMS yet. Missing:
 
 ## Order to build it in
 
-See [framework patterns](patterns.md#12-order-of-work). Test the idea early: build one real site on the first two steps,
+See [framework patterns](patterns.md#13-order-of-work). Test the idea early: build one real site on the first two steps,
 and let someone who doesn't write code edit it.
 
 ## Risks

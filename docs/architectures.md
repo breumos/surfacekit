@@ -100,4 +100,4 @@ produced exactly one error, in the file that needed the change.
 | An editor that rewrites `.rs` or `.astro` source | Fragile, and every text change becomes a code change. EmDash and Payload both keep edits in content. |
 | Islands in Rust and WebAssembly (Leptos, Dioxus) | A second toolchain and a larger download for small interactions. Custom elements need no framework, and the browser also upgrades the ones the editor swaps in. |
 | [Topcoat](https://github.com/tokio-rs/topcoat) as the component layer | Promising, but it calls itself early-stage and experimental, and islands and static export are still on its roadmap. That would put a second fast-moving dependency under the core. |
-| A general admin panel for orders, users and reports | Halogen, Larakit and others exist, and Filament is coming. SurfaceKit's [own admin](patterns.md#9-the-admin) is for content only. |
+| A general admin panel for orders, users and reports | Halogen, Larakit and others exist, and Filament is coming. SurfaceKit's [own admin](patterns.md#10-the-admin) is for content only. |
