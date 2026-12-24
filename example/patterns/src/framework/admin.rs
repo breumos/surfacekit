@@ -35,7 +35,7 @@ async fn collection(
 
 pub fn register(app: &mut Registrar) {
     app.views().namespace("surface", laravel::embed!("resources/views"));
-    app.routing().assets("surface", laravel::embed!("resources/dist"));
+    app.routing().assets("surface", laravel::embed!("resources/admin"));
     app.routing().web(|route: &mut Router| {
         route.prefix("/admin").middleware(inertia::middleware(AdminInertia)).group(|route| {
             route.get("/collections/{slug}", collection);
