@@ -2454,6 +2454,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "patterns"
+version = "0.0.0"
+dependencies = [
+ "inventory",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "surfacekit",
+ "thiserror",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

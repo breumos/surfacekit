@@ -1,6 +1,6 @@
 # Examples
 
-Three apps with the same site and the same editor. [Architectures](../docs/architectures.md) compares them.
+Three apps with the same site and the same editor, and the proofs for the framework draft. [Architectures](../docs/architectures.md) compares them.
 
 | Directory | What it is |
 |---|---|
@@ -9,6 +9,7 @@ Three apps with the same site and the same editor. [Architectures](../docs/archi
 | `a-native/` | A. Pages rendered per request, content in SQLite |
 | `b-static/` | B. Content in JSON files, pages written to `dist/` |
 | `c-headless/` | C. A JSON API, with an Astro frontend in `web/` |
+| `patterns/` | Not an app: small proofs, as tests, for [framework patterns](../docs/patterns.md) |
 
 You need Rust 1.99 or later (`rustup update stable`), and Node 22.23.4 or later for C. The first build takes a
 minute or two.

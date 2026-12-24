@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["surfacekit", "site", "a-native", "b-static", "c-headless"]
+members = ["surfacekit", "site", "a-native", "b-static", "c-headless", "patterns"]
 
 [workspace.package]
 version = "0.0.0"

@@ -16,4 +16,5 @@ compares three architectures, each with a small app that runs.
 | On-page editing within a component's settings | Click a block, change the settings it declares, see the page update |
 
 - [`docs/`](docs/README.md): the research, the architectures and the recommendation
+- [`docs/patterns.md`](docs/patterns.md): the draft of the framework itself, from routing to build mode
 - [`example/`](example/README.md): how to run each architecture

@@ -1,0 +1,3 @@
+mod slug;
+
+crate::page!();
